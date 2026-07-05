@@ -40,6 +40,16 @@ jobs:
       - name: Remove default generated widget test (references non-existent MyApp)
         run: rm -f test/widget_test.dart
 
+      - name: Bump compileSdk/targetSdk to 35 (required by some plugins)
+        run: |
+          GRADLE=android/app/build.gradle
+          sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 35/' "$GRADLE"
+          sed -i 's/compileSdkVersion flutter.compileSdkVersion/compileSdkVersion 35/' "$GRADLE"
+          sed -i 's/targetSdk = flutter.targetSdkVersion/targetSdk = 35/' "$GRADLE"
+          sed -i 's/targetSdkVersion flutter.targetSdkVersion/targetSdkVersion 35/' "$GRADLE"
+          echo '----- android/app/build.gradle -----'
+          cat "$GRADLE"
+
       - name: Add camera permission and app label to AndroidManifest.xml
         run: |
           MANIFEST=android/app/src/main/AndroidManifest.xml
