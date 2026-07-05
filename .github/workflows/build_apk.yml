@@ -50,6 +50,30 @@ jobs:
           echo '----- android/app/build.gradle -----'
           cat "$GRADLE"
 
+      - name: Add R8 keep rules for optional ML Kit text recognizers
+        run: |
+          GRADLE=android/app/build.gradle
+          # google_mlkit_text_recognition referenzia i riconoscitori opzionali
+          # (cinese/giapponese/coreano/devanagari) che non includiamo: R8 li
+          # segnala come classi mancanti. Li ignoriamo con -dontwarn e teniamo
+          # le classi ML Kit realmente usate.
+          cat > android/app/proguard-rules.pro <<'PROGUARD'
+          -dontwarn com.google.mlkit.vision.text.chinese.**
+          -dontwarn com.google.mlkit.vision.text.devanagari.**
+          -dontwarn com.google.mlkit.vision.text.japanese.**
+          -dontwarn com.google.mlkit.vision.text.korean.**
+          -keep class com.google.mlkit.** { *; }
+          -keep class com.google_mlkit_text_recognition.** { *; }
+          PROGUARD
+          # Rimuove l'indentazione YAML iniziale dalle righe del file proguard
+          sed -i 's/^          //' android/app/proguard-rules.pro
+          # Collega il file proguard al build type release (dopo la signingConfig)
+          sed -i '/signingConfig = signingConfigs.debug/a\            proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"' "$GRADLE"
+          echo '----- proguard-rules.pro -----'
+          cat android/app/proguard-rules.pro
+          echo '----- build.gradle (release block) -----'
+          cat "$GRADLE"
+
       - name: Add camera permission and app label to AndroidManifest.xml
         run: |
           MANIFEST=android/app/src/main/AndroidManifest.xml
